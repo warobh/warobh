@@ -1040,6 +1040,9 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
+    .invoice-item-detail { display:flex; flex-direction:column; gap:2px; padding:5px 7px; border-bottom:1px solid var(--border-color); line-height:1.45; }
+    .invoice-item-detail:last-child { border-bottom:0; }
+    .invoice-item-name { font-weight:700; color:var(--text-main); }
     .status-lunas { background: var(--accent-green-light); color: #065f46; }
     .status-dp { background: var(--accent-amber-light); color: #92400e; }
     .status-belum { background: var(--accent-red-light); color: #991b1b; }
@@ -1606,12 +1609,29 @@
               </div>
             </div>
             <div class="stat-card">
+              <div class="stat-icon" style="background: var(--accent-green-light); color: var(--accent-green);"><i data-lucide="calendar-days"></i></div>
+              <div class="stat-info">
+                <div class="title">Pendapatan Minggu Ini</div>
+                <div class="value" id="statPendapatanMingguan">Rp 0</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);"><i data-lucide="calendar-range"></i></div>
+              <div class="stat-info">
+                <div class="title">Pendapatan Bulan Ini</div>
+                <div class="value" id="statPendapatanBulanan">Rp 0</div>
+              </div>
+            </div>
+            <div class="stat-card">
               <div class="stat-icon"><i data-lucide="boxes"></i></div>
               <div class="stat-info">
                 <div class="title">Katalog Barang</div>
                 <div class="value" id="statTotalMaster">0</div>
               </div>
             </div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:-14px;">
+            Pendapatan mingguan dan bulanan dihitung dari nominal pembayaran yang diterima pada invoice bertanggal dalam periode tersebut (minggu berjalan dimulai Senin).
           </div>
 
           <div class="card">
@@ -1779,46 +1799,51 @@
     };
 
     function normalizeStatusValue(statusRaw) {
-      const s = String(statusRaw || 'LUNAS').trim().toUpperCase();
+      // Status kosong/tidak dikenal tidak boleh otomatis dianggap LUNAS.
+      const s = String(statusRaw ?? '').trim().toUpperCase();
+      if (!s) return 'BELUM LUNAS';
       if (s.includes('BELUM')) return 'BELUM LUNAS';
       if (s === 'DP' || s.startsWith('DP ')) return 'DP';
-      return 'LUNAS';
+      if (s === 'LUNAS' || s === 'PAID' || s === 'SUDAH DIBAYAR') return 'LUNAS';
+      return 'BELUM LUNAS';
     }
 
     function normalizeInvoiceRecord(raw) {
       let parsedItems = raw.items;
       if (typeof parsedItems === 'string') {
-        try {
-          parsedItems = JSON.parse(parsedItems);
-        } catch (e) {
-          parsedItems = [];
-        }
+        try { parsedItems = JSON.parse(parsedItems); } catch (e) { parsedItems = []; }
       }
       if (!Array.isArray(parsedItems)) parsedItems = [];
-
-      const normStatus = normalizeStatusValue(raw.status);
-      const totalBayar = parseFloat(raw.total_bayar) || 0;
-      let bayar = parseFloat(raw.bayar) || 0;
-      if (normStatus === 'LUNAS' && bayar === 0 && totalBayar > 0) {
-        bayar = totalBayar;
+      const totalBayar = Math.max(0, Number(raw.total_bayar) || 0);
+      let bayar = Math.max(0, Number(raw.bayar) || 0);
+      let statusRaw = raw.status;
+      if (!String(statusRaw ?? '').trim()) {
+        statusRaw = bayar >= totalBayar && totalBayar > 0 ? 'LUNAS' : (bayar > 0 ? 'DP' : 'BELUM LUNAS');
       }
-      if (normStatus === 'BELUM LUNAS') {
-        bayar = 0;
-      }
-
+      const normStatus = normalizeStatusValue(statusRaw);
+      if (normStatus === 'LUNAS' && bayar === 0 && totalBayar > 0) bayar = totalBayar;
+      if (normStatus === 'BELUM LUNAS') bayar = 0;
       return {
         ...raw,
         no_invoice: String(raw.no_invoice || '').trim(),
         tgl_nota: raw.tgl_nota || '',
         pelanggan: raw.pelanggan || '',
         status: normStatus,
-        metode: raw.metode || (normStatus === 'BELUM LUNAS' ? '-' : 'Tunai'),
-        items: parsedItems,
-        subtotal: parseFloat(raw.subtotal) || 0,
-        diskon: parseFloat(raw.diskon) || 0,
-        ppn: parseFloat(raw.ppn) || 0,
+        metode: raw.metode || (bayar > 0 ? 'Tunai' : '-'),
+        items: parsedItems.map(i => ({
+          ...i,
+          namaBarang: i.namaBarang || i.nama_barang || '',
+          kodeBarang: i.kodeBarang || i.kode_barang || '',
+          hargaSatuan: Number(i.hargaSatuan ?? i.harga_satuan ?? i.harga ?? 0) || 0,
+          qty: Number(i.qty || i.jumlah_qty || 0) || 0,
+          jumlah: Number(i.jumlah || ((Number(i.hargaSatuan ?? i.harga_satuan ?? i.harga ?? 0) || 0) * (Number(i.qty || 0) || 0))) || 0
+        })),
+        subtotal: Number(raw.subtotal) || 0,
+        diskon: Number(raw.diskon) || 0,
+        ppn: Number(raw.ppn) || 0,
         total_bayar: totalBayar,
-        bayar: bayar
+        bayar: bayar,
+        sisa_piutang: Math.max(0, totalBayar - bayar)
       };
     }
 
@@ -1956,13 +1981,26 @@
       }, 3000);
     }
 
-    async function apiGet(action) {
+    async function apiGet(action, extraParams = {}) {
       try {
-        const res = await fetch(`${GAS_WEB_APP_URL}?action=${action}`);
-        return await res.json();
+        const cacheBuster = `_ts=${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const separator = GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+        const params = new URLSearchParams({ action, ...extraParams, _ts: cacheBuster });
+        const res = await fetch(`${GAS_WEB_APP_URL}${separator}${params.toString()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        const body = await res.text();
+        try {
+          return JSON.parse(body);
+        } catch (parseError) {
+          throw new Error('Respons server bukan JSON. Periksa URL Web App /exec dan akses deployment.');
+        }
       } catch (e) {
         console.error("API Get Error:", e);
-        return { status: 'error', data: [] };
+        return { status: 'error', data: [], message: e?.message || String(e) };
       }
     }
 
@@ -2137,51 +2175,30 @@
     }
 
     // PENANGANAN STATUS & METODE PEMBAYARAN
+    function parseCurrencyText(value) {
+      return Number(String(value || '').replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+    }
+
     function handleStatusPembayaranChange() {
       const status = document.getElementById('statusPembayaran').value;
-      const metodeEl = document.getElementById('metodePembayaran');
       const inputBayarEl = document.getElementById('inputBayar');
       isBayarManuallyEdited = false;
-
       if (status === 'BELUM LUNAS') {
-        metodeEl.value = '-';
         inputBayarEl.value = 0;
-      } else {
-        if (metodeEl.value === '-') {
-          metodeEl.value = 'Tunai';
-        }
-        if (status === 'DP') {
-          inputBayarEl.value = 0;
-          setTimeout(() => {
-            inputBayarEl.focus();
-            inputBayarEl.select();
-          }, 50);
-        }
+      } else if (status === 'LUNAS') {
+        const total = parseCurrencyText(document.getElementById('totalBayar').innerText);
+        inputBayarEl.value = total;
+      } else if (status === 'DP') {
+        inputBayarEl.value = 0;
+        setTimeout(() => { inputBayarEl.focus(); inputBayarEl.select(); }, 50);
       }
-
-      handleMetodePembayaranChange(false);
       hitungSemuaTotal();
     }
 
     function handleMetodePembayaranChange(triggerRecalc = true) {
-      const metodeEl = document.getElementById('metodePembayaran');
-      const statusEl = document.getElementById('statusPembayaran');
-      const metode = metodeEl.value;
-
-      if (metode !== '-' && statusEl.value === 'BELUM LUNAS') {
-        statusEl.value = 'LUNAS';
-        isBayarManuallyEdited = false;
-      }
-      if (metode === '-' && statusEl.value !== 'BELUM LUNAS') {
-        statusEl.value = 'BELUM LUNAS';
-        isBayarManuallyEdited = false;
-      }
-
+      const metode = document.getElementById('metodePembayaran').value;
       const hintEl = document.getElementById('metodeHintText');
-      if (hintEl) {
-        hintEl.innerText = METODE_DESCRIPTIONS[metode] || 'Metode pembayaran dipilih';
-      }
-
+      if (hintEl) hintEl.innerText = METODE_DESCRIPTIONS[metode] || 'Metode pembayaran dipilih';
       if (triggerRecalc) hitungSemuaTotal();
     }
 
@@ -2851,27 +2868,21 @@
     function getFormData() {
       const items = getItemsData();
       const subtotal = items.reduce((acc, i) => acc + i.jumlah, 0);
-      const diskon = parseFloat(document.getElementById('inputDiskon').value) || 0;
+      const diskon = Math.max(0, Number(document.getElementById('inputDiskon').value) || 0);
       const checkPPN = document.getElementById('checkPPN').checked;
-      const ppn = checkPPN ? Math.round((subtotal - diskon) * 0.11) : 0;
+      const ppn = checkPPN ? Math.round(Math.max(0, subtotal - diskon) * 0.11) : 0;
       const grandTotal = Math.max(0, subtotal - diskon) + ppn;
       const status = normalizeStatusValue(document.getElementById('statusPembayaran').value);
-      const bayarRaw = parseFloat(document.getElementById('inputBayar').value) || 0;
-      const bayarFinal = status === 'BELUM LUNAS' ? 0 : bayarRaw;
-
+      let bayarFinal = status === 'BELUM LUNAS' ? 0 : Math.max(0, Number(document.getElementById('inputBayar').value) || 0);
       return {
-        noInvoice: document.getElementById('noInvoice').value,
+        noInvoice: document.getElementById('noInvoice').value.trim(),
         tglNota: document.getElementById('tglNota').value,
         ythTuanNy: document.getElementById('ythTuanNy').value,
         statusPembayaran: status,
         metodePembayaran: document.getElementById('metodePembayaran').value,
-        items: items,
-        subtotal: subtotal,
-        diskon: diskon,
-        ppn: ppn,
-        totalBayar: grandTotal,
+        items, subtotal, diskon, ppn, totalBayar: grandTotal,
         bayar: bayarFinal,
-        sisaPiutang: status === 'LUNAS' ? 0 : Math.max(0, grandTotal - bayarFinal)
+        sisaPiutang: Math.max(0, grandTotal - bayarFinal)
       };
     }
 
@@ -2882,9 +2893,18 @@
         return;
       }
 
-      if (data.statusPembayaran === 'DP' && data.bayar <= 0) {
-        showToast('Masukkan nominal DP terlebih dahulu!', 'error');
+      if (data.statusPembayaran === 'DP' && (data.bayar <= 0 || data.bayar >= data.totalBayar)) {
+        showToast('Nominal DP harus lebih dari 0 dan kurang dari Grand Total. Jika sudah dibayar penuh, pilih LUNAS.', 'error');
         document.getElementById('inputBayar').focus();
+        return;
+      }
+      if (data.statusPembayaran === 'LUNAS' && data.bayar < data.totalBayar) {
+        showToast('Status LUNAS memerlukan pembayaran minimal sebesar Grand Total.', 'error');
+        document.getElementById('inputBayar').focus();
+        return;
+      }
+      if (data.statusPembayaran !== 'BELUM LUNAS' && data.totalBayar > 0 && data.metodePembayaran === '-') {
+        showToast('Pilih metode pembayaran yang digunakan.', 'error');
         return;
       }
 
@@ -2904,20 +2924,31 @@
 
       const res = await apiPost({ action: "upsert_invoice", payload: payload });
 
-      if (res.status === 'success') {
-        const idxExisting = localInvoices.findIndex(i => String(i.no_invoice) === String(payload.no_invoice));
-        const normalizedPayload = normalizeInvoiceRecord(payload);
-        if (idxExisting >= 0) {
-          localInvoices[idxExisting] = normalizedPayload;
-        } else {
-          localInvoices.unshift(normalizedPayload);
+      if (res && res.status === 'success') {
+        if (res.server_version !== 'WAROBH_STATUS_SYNC_V3_20261218') {
+          showToast(`POST dijawab oleh backend versi lama/tidak dikenal (${res.server_version || 'tanpa penanda versi'}). Perbarui deployment pada URL Web App yang sama dengan HTML.`, 'error');
+          console.error('WAROBH backend deployment mismatch:', res);
+          return;
         }
-        tampilkanData(currentPage);
-        showToast('Invoice berhasil disimpan ke Cloud!', 'success');
-        await loadInvoiceData();
+        // Muat ulang dari server dan pastikan status yang tersimpan sama dengan pilihan.
+        const loaded = await loadInvoiceData({ silent: true });
+        const saved = localInvoices.find(i => String(i.no_invoice) === String(payload.no_invoice));
+        if (!loaded || !saved || saved.status !== data.statusPembayaran) {
+          const serverVersion = window.WAROBH_LAST_SERVER_VERSION || 'VERSI TIDAK DIKENALI';
+          console.error('WAROBH status mismatch', {
+            selectedStatus: data.statusPembayaran,
+            postResponse: res,
+            readBackStatus: saved ? saved.status : 'INVOICE TIDAK DITEMUKAN',
+            serverVersion,
+            invoice: payload.no_invoice
+          });
+          showToast(`Status pilihan ${data.statusPembayaran}, hasil baca ${saved ? saved.status : 'tidak ditemukan'}. Backend: ${serverVersion}. Jika versi tidak dikenali, HTML masih terhubung ke deployment Code.gs lama/URL berbeda.`, 'error');
+          return;
+        }
+        showToast(`Invoice berhasil disimpan. Status: ${saved.status}`, 'success');
         resetForm();
       } else {
-        showToast('Gagal menyimpan ke Google Sheets!', 'error');
+        showToast(`Gagal menyimpan ke Google Sheets: ${(res && res.message) || 'server tidak mengonfirmasi penyimpanan.'}`, 'error');
       }
     }
 
@@ -2930,37 +2961,46 @@
       }
 
       const inv = localInvoices[idx];
-      const totalBayar = parseFloat(inv.total_bayar) || 0;
-      const updatedInv = normalizeInvoiceRecord({
-        ...inv,
-        status: 'LUNAS',
-        metode: inv.metode && inv.metode !== '-' ? inv.metode : 'Tunai',
-        bayar: totalBayar
-      });
-
-      localInvoices[idx] = updatedInv;
-      tampilkanData(currentPage);
-      showToast(`Invoice ${noInvoice} ditandai SUDAH DIBAYAR (LUNAS)`, 'success');
+      const totalBayar = Math.max(0, Number(inv.total_bayar) || 0);
+      if (totalBayar <= 0) {
+        showToast('Grand Total invoice tidak valid. Status LUNAS tidak dapat disimpan.', 'error');
+        return;
+      }
 
       try {
-        await apiPost({
+        const res = await apiPost({
           action: 'upsert_invoice',
           payload: {
-            no_invoice: updatedInv.no_invoice,
-            tgl_nota: updatedInv.tgl_nota,
-            pelanggan: updatedInv.pelanggan,
+            no_invoice: inv.no_invoice,
+            tgl_nota: inv.tgl_nota,
+            pelanggan: inv.pelanggan,
             status: 'LUNAS',
-            metode: updatedInv.metode,
-            items: updatedInv.items || [],
-            subtotal: updatedInv.subtotal || 0,
-            diskon: updatedInv.diskon || 0,
-            ppn: updatedInv.ppn || 0,
-            total_bayar: updatedInv.total_bayar,
-            bayar: updatedInv.bayar
+            metode: inv.metode && inv.metode !== '-' ? inv.metode : 'Tunai',
+            items: inv.items || [],
+            subtotal: inv.subtotal || 0,
+            diskon: inv.diskon || 0,
+            ppn: inv.ppn || 0,
+            total_qty: inv.total_qty || (inv.items || []).reduce((sum, item) => sum + (Number(item.qty) || 0), 0),
+            total_bayar: totalBayar,
+            bayar: totalBayar
           }
         });
+
+        if (!res || res.status !== 'success') {
+          showToast(`Gagal memperbarui pembayaran: ${(res && res.message) || 'server menolak perubahan.'}`, 'error');
+          return;
+        }
+
+        const loaded = await loadInvoiceData({ silent: true });
+        const saved = localInvoices.find(i => String(i.no_invoice) === String(noInvoice));
+        if (!loaded || !saved || saved.status !== 'LUNAS') {
+          showToast(`Perubahan terkirim, tetapi hasil baca server masih ${saved ? saved.status : 'tidak ditemukan'}. Muat ulang tanpa cache dan pastikan Code.gs terbaru sudah di-deploy.`, 'error');
+          return;
+        }
+        showToast(`Invoice ${noInvoice} berhasil diperbarui menjadi LUNAS.`, 'success');
       } catch (err) {
         console.error('Gagal update status lunas ke server:', err);
+        showToast('Terjadi kesalahan saat menyimpan status pembayaran.', 'error');
       }
     }
 
@@ -2989,12 +3029,23 @@
       lucide.createIcons();
     }
 
-    async function loadInvoiceData() {
+    async function loadInvoiceData(options = {}) {
       const res = await apiGet("read_invoices");
-      const rawList = Array.isArray(res.data) ? res.data : [];
-      localInvoices = rawList.map(normalizeInvoiceRecord);
+      if (!res || res.status !== 'success' || !Array.isArray(res.data)) {
+        console.error('Gagal membaca invoice dari server:', res);
+        if (!options.silent) showToast('Gagal memuat invoice dari Google Sheets. Data lokal tidak ditimpa.', 'error');
+        return false;
+      }
+      window.WAROBH_LAST_SERVER_VERSION = res.server_version || 'VERSI TIDAK DIKENALI (kemungkinan deployment lama)';
+      localInvoices = res.data.map(normalizeInvoiceRecord);
       tampilkanData(1);
+      return true;
     }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function rupiahSafe(value) { return 'Rp ' + (Number(value) || 0).toLocaleString('id-ID'); }
 
     function tampilkanData(page = 1) {
       updateDashboardStats();
@@ -3035,18 +3086,27 @@
         tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color: var(--text-muted); padding: 16px;">Belum ada invoice tersimpan</td></tr>';
       } else {
         pageData.forEach((item, index) => {
-          const rincianText = (item.items || []).map(i => `${i.namaBarang} (${i.qty}x)`).join(', ');
           const normStatus = normalizeStatusValue(item.status);
+          const totalInvoice = Number(item.total_bayar) || 0;
+          const sudahDibayar = Math.max(0, Number(item.bayar) || 0);
+          const sisaPiutang = Math.max(0, totalInvoice - sudahDibayar);
+          const rincianText = (item.items || []).map(i => {
+            const nama = escapeHtml(i.namaBarang || i.nama_barang || 'Barang');
+            const harga = Number(i.hargaSatuan ?? i.harga_satuan ?? i.harga ?? 0) || 0;
+            const qty = Number(i.qty) || 0;
+            const jumlah = harga * qty;
+            return `<div class="invoice-item-detail"><span class="invoice-item-name">${nama}</span><span>${qty} × Rp ${harga.toLocaleString('id-ID')} = <b>Rp ${jumlah.toLocaleString('id-ID')}</b></span></div>`;
+          }).join('');
           
           let statusClass = 'status-lunas';
           let statusLabel = 'LUNAS';
           if (normStatus === 'DP') {
             statusClass = 'status-dp';
             const sisa = Math.max(0, (parseFloat(item.total_bayar) || 0) - (parseFloat(item.bayar) || 0));
-            statusLabel = `DP (Sisa Rp ${sisa.toLocaleString('id-ID')})`;
+            statusLabel = `DP • SISA ${rupiahSafe(sisaPiutang)}`;
           } else if (normStatus === 'BELUM LUNAS') {
             statusClass = 'status-belum';
-            statusLabel = 'BELUM LUNAS';
+            statusLabel = `BELUM LUNAS • ${rupiahSafe(sisaPiutang)}`;
           }
 
           const escNoInv = escapeJsString(item.no_invoice);
@@ -3060,9 +3120,9 @@
               <td style="font-weight: 700;">${item.no_invoice || '-'}</td>
               <td>${item.tgl_nota || '-'}</td>
               <td style="font-weight: 600;">${item.pelanggan || '-'}</td>
-              <td style="font-size: 12px;">${rincianText || '-'}</td>
-              <td class="text-center"><span class="status-pill ${statusClass}">${statusLabel}</span></td>
-              <td class="text-right" style="font-weight: 700;">Rp ${Number(item.total_bayar || 0).toLocaleString('id-ID')}</td>
+              <td style="font-size: 11px; min-width: 260px;">${rincianText || '-'}</td>
+              <td class="text-center"><span class="status-pill ${statusClass}">${statusLabel}</span><div style="font-size:10px;color:var(--text-muted);margin-top:5px;">${escapeHtml(item.metode || '-')}<br>Dibayar: Rp ${sudahDibayar.toLocaleString('id-ID')}</div></td>
+              <td class="text-right" style="font-weight: 700;">Rp ${totalInvoice.toLocaleString('id-ID')}<div style="font-size:10px;color:var(--accent-amber);margin-top:4px;">Piutang: Rp ${sisaPiutang.toLocaleString('id-ID')}</div></td>
               <td class="text-center">
                 <div class="action-btns-cell">
                   ${tombolSudahDibayar}
@@ -3118,19 +3178,36 @@
     }
 
     function updateDashboardStats() {
-      const omset = localInvoices.reduce((acc, i) => acc + (parseFloat(i.total_bayar) || 0), 0);
-      const piutang = localInvoices.reduce((acc, i) => {
-        if (normalizeStatusValue(i.status) !== 'LUNAS') {
-          return acc + Math.max(0, (parseFloat(i.total_bayar) || 0) - (parseFloat(i.bayar) || 0));
-        }
-        return acc;
-      }, 0);
-
-      document.getElementById('statOmset').innerText = 'Rp ' + omset.toLocaleString('id-ID');
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      const asDate = value => {
+        if (!value) return null;
+        const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      };
+      const totalOmset = localInvoices.reduce((a, i) => a + (Number(i.total_bayar) || 0), 0);
+      const piutang = localInvoices.reduce((a, i) => a + Math.max(0, (Number(i.total_bayar) || 0) - (Number(i.bayar) || 0)), 0);
+      let pendapatanMinggu = 0, pendapatanBulan = 0;
+      localInvoices.forEach(i => {
+        const tanggal = asDate(i.tgl_nota);
+        const diterima = Math.max(0, Math.min(Number(i.bayar) || 0, Number(i.total_bayar) || 0));
+        if (tanggal && tanggal >= monday && tanggal <= today) pendapatanMinggu += diterima;
+        if (tanggal && tanggal >= monthStart && tanggal <= today) pendapatanBulan += diterima;
+      });
+      const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+      document.getElementById('statOmset').innerText = rupiah(totalOmset);
       document.getElementById('statTotalInvoice').innerText = localInvoices.length;
-      document.getElementById('statPiutang').innerText = 'Rp ' + piutang.toLocaleString('id-ID');
+      document.getElementById('statPiutang').innerText = rupiah(piutang);
       document.getElementById('statTotalMaster').innerText = localMasterBarang.length;
-
+      const weeklyEl = document.getElementById('statPendapatanMingguan');
+      const monthlyEl = document.getElementById('statPendapatanBulanan');
+      if (weeklyEl) weeklyEl.innerText = rupiah(pendapatanMinggu);
+      if (monthlyEl) monthlyEl.innerText = rupiah(pendapatanBulan);
       const navBadgeInv = document.getElementById('navBadgeInvoice');
       const navBadgeMst = document.getElementById('navBadgeMaster');
       if (navBadgeInv) navBadgeInv.innerText = localInvoices.length;
@@ -3138,30 +3215,40 @@
     }
 
     async function hapusSatuData(noInvoice) {
-      if (confirm(`Hapus Invoice ${noInvoice}?`)) {
-        localInvoices = localInvoices.filter(i => String(i.no_invoice) !== String(noInvoice));
-        tampilkanData(currentPage);
-        showToast(`Invoice ${noInvoice} berhasil dihapus`, 'info');
+      if (!confirm(`Hapus Invoice ${noInvoice}?`)) return;
 
-        try {
-          await apiPost({ action: "delete_invoice_item", no_invoice: noInvoice });
-        } catch (err) {
-          console.error("Gagal hapus invoice di server:", err);
+      try {
+        const result = await apiPost({ action: "delete_invoice", no_invoice: noInvoice });
+        if (!result || result.status !== 'success') {
+          throw new Error(result?.message || 'Server tidak mengonfirmasi penghapusan invoice.');
         }
+
+        // Ambil ulang data dari server agar tampilan selalu sama dengan Google Sheets.
+        await loadInvoiceData();
+        showToast(`Invoice ${noInvoice} berhasil dihapus`, 'success');
+      } catch (err) {
+        console.error("Gagal hapus invoice di server:", err);
+        showToast(`Invoice gagal dihapus: ${err.message || 'Kesalahan koneksi'}`, 'error');
+        // Sinkronkan kembali tampilan jika penghapusan gagal.
+        try { await loadInvoiceData(); } catch (reloadErr) { console.error(reloadErr); }
       }
     }
 
     async function hapusSemuaData() {
-      if (confirm("Hapus SELURUH data Invoice di Cloud?")) {
-        localInvoices = [];
-        tampilkanData(1);
-        showToast('Seluruh Invoice dihapus', 'info');
+      if (!confirm("Hapus SELURUH data Invoice di Cloud? Tindakan ini tidak dapat dibatalkan.")) return;
 
-        try {
-          await apiPost({ action: "delete_all_invoices" });
-        } catch (err) {
-          console.error("Gagal hapus semua invoice di server:", err);
+      try {
+        const result = await apiPost({ action: "delete_all_invoices" });
+        if (!result || result.status !== 'success') {
+          throw new Error(result?.message || 'Server tidak mengonfirmasi penghapusan seluruh invoice.');
         }
+
+        await loadInvoiceData();
+        showToast('Seluruh invoice berhasil dihapus', 'success');
+      } catch (err) {
+        console.error("Gagal hapus semua invoice di server:", err);
+        showToast(`Gagal menghapus invoice: ${err.message || 'Kesalahan koneksi'}`, 'error');
+        try { await loadInvoiceData(); } catch (reloadErr) { console.error(reloadErr); }
       }
     }
 
