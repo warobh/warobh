@@ -198,6 +198,7 @@
       z-index: 1000;
       padding: 20px 14px;
       box-shadow: var(--shadow-sm);
+      overflow-y: auto;
     }
 
     .sidebar-brand {
@@ -249,6 +250,21 @@
       letter-spacing: 0.8px;
       color: var(--text-light);
       padding: 8px 12px 4px;
+    }
+
+    .sidebar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 4px 12px;
+      margin-top: 4px;
+    }
+
+    .sidebar-actions .btn {
+      width: 100%;
+      justify-content: flex-start;
+      font-size: 12px;
+      padding: 9px 12px;
     }
 
     .nav-item {
@@ -1092,6 +1108,7 @@
     .pdf-export-mode .btn-add-row,
     .pdf-export-mode .btn-del-column,
     .pdf-export-mode .button-group,
+    .pdf-export-mode .sidebar-actions,
     .pdf-export-mode .no-print-status {
       display: none !important;
     }
@@ -1137,7 +1154,7 @@
         padding: 0 !important;
         margin: 0 !important;
       }
-      .sidebar, .sidebar-backdrop, .mobile-topbar, .stats-grid, .edit-banner, .date-formatted-hint, .metode-hint, .btn-add-row, .btn-del-column, .button-group, .search-box, #paginationContainer, #paginationMasterContainer, .toast-container, .no-print-status, .autocomplete-menu {
+      .sidebar, .sidebar-actions, .sidebar-backdrop, .mobile-topbar, .stats-grid, .edit-banner, .date-formatted-hint, .metode-hint, .btn-add-row, .btn-del-column, .button-group, .search-box, #paginationContainer, #paginationMasterContainer, .toast-container, .no-print-status, .autocomplete-menu {
         display: none !important;
       }
       .main-area {
@@ -1183,6 +1200,7 @@
     }
 
     body.is-thermal-print .sidebar,
+    body.is-thermal-print .sidebar-actions,
     body.is-thermal-print .sidebar-backdrop,
     body.is-thermal-print .mobile-topbar,
     body.is-thermal-print .stats-grid,
@@ -1388,6 +1406,17 @@
             <span class="nav-badge" id="navBadgeMaster">0</span>
           </button>
         </nav>
+
+        <!-- AKSI INVOICE (Dipindahkan ke Sidebar) -->
+        <div class="sidebar-section-label" style="margin-top: 16px;">Aksi Invoice</div>
+        <div class="sidebar-actions button-group" data-html2canvas-ignore="true">
+          <button type="button" class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save" style="width: 16px; height: 16px;"></i> Simpan Invoice</button>
+          <button type="button" class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x" style="width: 16px; height: 16px;"></i> Batal Edit</button>
+          <button type="button" class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366; width: 16px; height: 16px;"></i> Kirim WA</button>
+          <button type="button" class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down" style="width: 16px; height: 16px;"></i> Unduh PDF</button>
+          <button type="button" class="btn" onclick="cetakForm()"><i data-lucide="printer" style="width: 16px; height: 16px;"></i> Cetak A4 / PDF</button>
+          <button type="button" class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt" style="width: 16px; height: 16px;"></i> Struk Thermal (58mm)</button>
+        </div>
       </div>
 
       <div class="sidebar-footer">
@@ -1570,15 +1599,6 @@
                   </div>
                   <div class="signature-text">Hormat Kami</div>
                 </div>
-              </div>
-
-              <div class="button-group" data-html2canvas-ignore="true">
-                <button class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save"></i> Simpan Invoice</button>
-                <button class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x"></i> Batal Edit</button>
-                <button class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366;"></i> Kirim WA</button>
-                <button class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down"></i> Unduh PDF</button>
-                <button class="btn" onclick="cetakForm()"><i data-lucide="printer"></i> Cetak A4 / PDF</button>
-                <button class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt"></i> Struk Thermal (58mm)</button>
               </div>
             </div>
           </div>
@@ -1799,7 +1819,6 @@
     };
 
     function normalizeStatusValue(statusRaw) {
-      // Status kosong/tidak dikenal tidak boleh otomatis dianggap LUNAS.
       const s = String(statusRaw ?? '').trim().toUpperCase();
       if (!s) return 'BELUM LUNAS';
       if (s.includes('BELUM')) return 'BELUM LUNAS';
@@ -2174,7 +2193,6 @@
       hitungSemuaTotal();
     }
 
-    // PENANGANAN STATUS & METODE PEMBAYARAN
     function parseCurrencyText(value) {
       return Number(String(value || '').replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
     }
@@ -2338,7 +2356,6 @@
       });
     }
 
-    // PENCARIAN & PEMILIHAN BARANG DARI MASTER (TIDAK MENGGANGGU SAAT MENGETIK HURUF)
     function renderAutocompleteList(query, type) {
       const menu = document.getElementById('masterAutocompleteMenu');
       if (!menu || !activeAutocompleteInput) return;
@@ -2446,7 +2463,6 @@
       }
     });
 
-    // UNDUH PDF LANGSUNG — HASIL SAMA PERSIS DENGAN HASIL PRINT A4 (TANPA STATUS PEMBAYARAN)
     async function unduhPDFLangsung() {
       hideAutocompleteMenu();
       const cardEl = document.getElementById('invoicePrintableCard');
@@ -2930,7 +2946,6 @@
           console.error('WAROBH backend deployment mismatch:', res);
           return;
         }
-        // Muat ulang dari server dan pastikan status yang tersimpan sama dengan pilihan.
         const loaded = await loadInvoiceData({ silent: true });
         const saved = localInvoices.find(i => String(i.no_invoice) === String(payload.no_invoice));
         if (!loaded || !saved || saved.status !== data.statusPembayaran) {
@@ -2952,7 +2967,6 @@
       }
     }
 
-    // TANDAI INVOICE SEBAGAI SUDAH DIBAYAR (LUNAS) DARI TABEL DAFTAR INVOICE
     async function tandaiSudahDibayar(noInvoice) {
       const idx = localInvoices.findIndex(i => String(i.no_invoice) === String(noInvoice));
       if (idx < 0) {
@@ -3102,7 +3116,6 @@
           let statusLabel = 'LUNAS';
           if (normStatus === 'DP') {
             statusClass = 'status-dp';
-            const sisa = Math.max(0, (parseFloat(item.total_bayar) || 0) - (parseFloat(item.bayar) || 0));
             statusLabel = `DP • SISA ${rupiahSafe(sisaPiutang)}`;
           } else if (normStatus === 'BELUM LUNAS') {
             statusClass = 'status-belum';
@@ -3223,13 +3236,11 @@
           throw new Error(result?.message || 'Server tidak mengonfirmasi penghapusan invoice.');
         }
 
-        // Ambil ulang data dari server agar tampilan selalu sama dengan Google Sheets.
         await loadInvoiceData();
         showToast(`Invoice ${noInvoice} berhasil dihapus`, 'success');
       } catch (err) {
         console.error("Gagal hapus invoice di server:", err);
         showToast(`Invoice gagal dihapus: ${err.message || 'Kesalahan koneksi'}`, 'error');
-        // Sinkronkan kembali tampilan jika penghapusan gagal.
         try { await loadInvoiceData(); } catch (reloadErr) { console.error(reloadErr); }
       }
     }
@@ -3252,7 +3263,6 @@
       }
     }
 
-    // WHATSAPP INTEGRATION
     function bukaModalWA() {
       const data = getFormData();
       let text = `*INVOICE PEMBAYARAN - WAROBH PERCETAKAN*\n`;
