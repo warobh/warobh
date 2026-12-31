@@ -198,7 +198,6 @@
       z-index: 1000;
       padding: 20px 14px;
       box-shadow: var(--shadow-sm);
-      overflow-y: auto;
     }
 
     .sidebar-brand {
@@ -250,21 +249,6 @@
       letter-spacing: 0.8px;
       color: var(--text-light);
       padding: 8px 12px 4px;
-    }
-
-    .sidebar-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 0 4px 12px;
-      margin-top: 4px;
-    }
-
-    .sidebar-actions .btn {
-      width: 100%;
-      justify-content: flex-start;
-      font-size: 12px;
-      padding: 9px 12px;
     }
 
     .nav-item {
@@ -1108,7 +1092,6 @@
     .pdf-export-mode .btn-add-row,
     .pdf-export-mode .btn-del-column,
     .pdf-export-mode .button-group,
-    .pdf-export-mode .sidebar-actions,
     .pdf-export-mode .no-print-status {
       display: none !important;
     }
@@ -1154,7 +1137,7 @@
         padding: 0 !important;
         margin: 0 !important;
       }
-      .sidebar, .sidebar-actions, .sidebar-backdrop, .mobile-topbar, .stats-grid, .edit-banner, .date-formatted-hint, .metode-hint, .btn-add-row, .btn-del-column, .button-group, .search-box, #paginationContainer, #paginationMasterContainer, .toast-container, .no-print-status, .autocomplete-menu {
+      .sidebar, .sidebar-backdrop, .mobile-topbar, .stats-grid, .edit-banner, .date-formatted-hint, .metode-hint, .btn-add-row, .btn-del-column, .button-group, .search-box, #paginationContainer, #paginationMasterContainer, .toast-container, .no-print-status, .autocomplete-menu {
         display: none !important;
       }
       .main-area {
@@ -1189,6 +1172,337 @@
       @page { margin: 10mm; }
     }
 
+
+    /* Cetak 2 rangkap invoice dalam satu lembar A4 */
+    #invoicePrintSheet { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 5mm; }
+      html, body { width: 210mm !important; min-height: 297mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+      body > :not(#invoicePrintSheet) { display: none !important; }
+      #invoicePrintSheet { display: block !important; width: 200mm; margin: 0 auto; color: #111 !important; }
+      .invoice-print-copy { height: 143.5mm; box-sizing: border-box; overflow: hidden; padding: 1mm 1mm .5mm; position: relative; border-bottom: .25mm dashed #777; }
+      .invoice-print-copy:last-child { border-bottom: 0; }
+      .invoice-print-label { font: 700 8pt Arial, sans-serif; letter-spacing: .5px; text-align: right; margin: 0 0 1.5mm; color: #555; }
+      /* Hilangkan bingkai luar agar area nota memakai lebar cetak secara maksimal. */
+      .invoice-print-copy .card { width: 100% !important; box-sizing: border-box !important; border: 0 !important; border-radius: 0 !important; padding: 1.5mm 1mm .5mm !important; margin: 0 !important; box-shadow: none !important; background: #fff !important; color: #111 !important; }
+      .invoice-print-copy .header-banner { padding-bottom: 2mm !important; gap: 3mm !important; flex-wrap: nowrap !important; }
+      .invoice-print-copy .logo-container img { max-height: 12mm !important; }
+      .invoice-print-copy .header-title { font-size: 11pt !important; }
+      .invoice-print-copy .invoice-no-box label, .invoice-print-copy .form-group label { font-size: 6.5pt !important; }
+      .invoice-print-copy .invoice-no-box input { font-size: 8pt !important; padding: 1mm !important; }
+      .invoice-print-copy .info-grid { grid-template-columns: 1fr 1.5fr 1fr !important; gap: 2mm !important; margin: 2mm 0 !important; padding: 2mm !important; border-radius: 1.5mm !important; }
+      .invoice-print-copy .form-group { gap: 1mm !important; }
+      .invoice-print-copy .form-control { font-size: 7pt !important; padding: 0 !important; min-height: 0 !important; }
+      .invoice-print-copy .table-container { overflow: visible !important; margin-bottom: 2mm !important; border-radius: 1mm !important; }
+      .invoice-print-copy .modern-table { font-size: 7pt !important; }
+      .invoice-print-copy .modern-table th { font-size: 6pt !important; padding: 1.3mm 1.5mm !important; }
+      .invoice-print-copy .modern-table td { padding: 1.1mm 1.5mm !important; line-height: 1.15 !important; }
+      .invoice-print-copy .modern-table input { font-size: 7pt !important; padding: 0 !important; border: 0 !important; }
+      .invoice-print-copy .total-box-container { grid-template-columns: 1fr 62mm !important; gap: 2mm !important; margin: 0 !important; }
+      .invoice-print-copy .notes-box { padding: 1.2mm 1.8mm !important; gap: 1mm !important; font-size: 5.8pt !important; line-height: 1.18 !important; border-radius: 1mm !important; min-height: 0 !important; }
+      .invoice-print-copy .notes-box strong { font-size: 5.8pt !important; margin-bottom: .3mm !important; }
+      .invoice-print-copy .notes-box ul { padding-left: 3mm !important; margin: 0 !important; line-height: 1.15 !important; }
+      .invoice-print-copy .payment-info-box { padding: 1mm 1.5mm !important; font-size: 5.7pt !important; line-height: 1.15 !important; border-radius: 1mm !important; }
+      .invoice-print-copy .total-card { padding: 1.2mm 1.8mm !important; gap: .8mm !important; border-radius: 1mm !important; }
+      .invoice-print-copy .total-row { font-size: 6.5pt !important; line-height: 1.05 !important; min-height: 0 !important; }
+      .invoice-print-copy .total-row.grand-total { font-size: 8pt !important; padding-top: 1mm !important; margin-top: 0 !important; border-top-width: .3mm !important; }
+      .invoice-print-copy .total-row input { font-size: 7pt !important; width: 25mm !important; }
+      .invoice-print-copy .footer-section { margin-top: .8mm !important; gap: 0 !important; }
+      .invoice-print-copy .signature-container { padding: 0 5mm !important; align-items: flex-end !important; }
+      .invoice-print-copy .signature-box { width: 42mm !important; font-size: 6pt !important; }
+      .invoice-print-copy .signature-line { height: 6mm !important; margin-bottom: .5mm !important; }
+      .invoice-print-copy .signature-text { font-size: 6pt !important; }
+      .invoice-print-copy .no-print-status, .invoice-print-copy .btn-add-row, .invoice-print-copy .btn-del-column, .invoice-print-copy .button-group, .invoice-print-copy .edit-banner, .invoice-print-copy .date-formatted-hint, .invoice-print-copy .metode-hint { display: none !important; }
+      .invoice-print-copy input, .invoice-print-copy select { color: #111 !important; -webkit-text-fill-color: #111 !important; }
+
+      /* Perapihan panel subtotal untuk cetak dua rangkap */
+      .invoice-print-copy .total-card {
+        padding: 1.7mm 2mm !important;
+        gap: 1.15mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+        min-width: 0 !important;
+      }
+      .invoice-print-copy .total-card .total-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        align-items: center !important;
+        column-gap: 2mm !important;
+        width: 100% !important;
+        min-height: 3mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 6.4pt !important;
+        line-height: 1.15 !important;
+        white-space: nowrap !important;
+      }
+      .invoice-print-copy .total-card .total-row > span:last-child {
+        justify-self: end !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+        min-width: 0 !important;
+      }
+      .invoice-print-copy .total-card .total-row label {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-self: start !important;
+        justify-content: flex-start !important;
+        width: max-content !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 1.3mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: nowrap !important;
+        line-height: 1.15 !important;
+      }
+      .invoice-print-copy .total-card .total-row input[type="checkbox"] {
+        width: 2.7mm !important;
+        height: 2.7mm !important;
+        min-width: 2.7mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        flex: 0 0 2.7mm !important;
+        vertical-align: middle !important;
+      }
+      .invoice-print-copy .total-card .total-row input[type="number"] {
+        width: 24mm !important;
+        max-width: 24mm !important;
+        min-width: 24mm !important;
+        height: 3mm !important;
+        padding: 0 .5mm !important;
+        margin: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-align: right !important;
+        font-size: 6.4pt !important;
+        line-height: 1 !important;
+      }
+      .invoice-print-copy .total-row.grand-total {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        align-items: center !important;
+        padding: 1.15mm 0 0 !important;
+        margin: .25mm 0 0 !important;
+        border-top: .3mm dashed #cbd5e1 !important;
+        font-size: 8pt !important;
+        line-height: 1.15 !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(5) {
+        margin-top: 0 !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(6) {
+        margin-top: .2mm !important;
+        padding-top: 1mm !important;
+        border-top: .25mm solid #d1d5db !important;
+        font-size: 6.2pt !important;
+        line-height: 1.15 !important;
+      }
+
+      /* Grid panel total: seluruh label rata kiri dan nominal rata kanan. */
+      .invoice-print-copy .total-card {
+        box-sizing: border-box !important;
+        width: 62mm !important;
+        padding: 1.8mm 2.2mm !important;
+        gap: 1.05mm !important;
+        border: .2mm solid #d9dee7 !important;
+        border-radius: 1.2mm !important;
+      }
+      .invoice-print-copy .total-card > .total-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 25mm !important;
+        align-items: center !important;
+        column-gap: 1.5mm !important;
+        width: 100% !important;
+        min-height: 3.2mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: nowrap !important;
+      }
+      .invoice-print-copy .total-card > .total-row > span:last-child {
+        grid-column: 2 !important;
+        justify-self: end !important;
+        text-align: right !important;
+        min-width: 0 !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(2) > input[type="number"],
+      .invoice-print-copy .total-card > .total-row:nth-child(5) > input[type="number"] {
+        grid-column: 2 !important;
+        justify-self: end !important;
+        width: 23mm !important;
+        min-width: 23mm !important;
+        max-width: 23mm !important;
+        text-align: right !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(3) > label {
+        grid-column: 1 !important;
+        justify-self: start !important;
+        display: inline-flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 1.2mm !important;
+        text-align: left !important;
+        white-space: nowrap !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(3) input[type="checkbox"] {
+        display: inline-block !important;
+        position: static !important;
+        flex: 0 0 2.7mm !important;
+        width: 2.7mm !important;
+        height: 2.7mm !important;
+        min-width: 2.7mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(3) > span:last-child {
+        grid-column: 2 !important;
+        justify-self: end !important;
+      }
+      .invoice-print-copy .total-card > .total-row.grand-total {
+        grid-template-columns: minmax(0, 1fr) 25mm !important;
+        padding-top: 1.1mm !important;
+        margin-top: .3mm !important;
+      }
+      .invoice-print-copy .total-card > .total-row:nth-child(6) {
+        grid-template-columns: minmax(0, 1fr) 25mm !important;
+        padding-top: .9mm !important;
+        margin-top: .2mm !important;
+      }
+
+      /* Stempel pelanggan/arsip: overlay independen di atas isi nota agar tidak terpotong stacking context notes-box. */
+      .invoice-print-copy .invoice-print-label {
+        position: absolute !important;
+        left: 50% !important;
+        top: 94mm !important; /* fallback; posisi presisi dihitung saat beforeprint berdasarkan notes-box */
+        z-index: 30 !important;
+        display: block !important;
+        width: max-content !important;
+        max-width: 88% !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 2mm 3.5mm !important;
+        color: rgba(185, 25, 91, .34) !important;
+        border: .8mm solid rgba(185, 25, 91, .30) !important;
+        border-radius: 3mm !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font: 900 14pt Arial, sans-serif !important;
+        letter-spacing: 1.1px !important;
+        line-height: 1.05 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        transform: translate(-50%, -50%) rotate(-12deg) !important;
+        opacity: .9 !important;
+        pointer-events: none !important;
+      }
+
+      /* Beri ruang kiri pada teks Kode/Nama Barang agar huruf pertama tidak menempel/terpotong. */
+      .invoice-print-copy .modern-table td:nth-child(2),
+      .invoice-print-copy .modern-table td:nth-child(3) {
+        padding-left: 2.2mm !important;
+        padding-right: 2mm !important;
+        overflow: visible !important;
+      }
+      .invoice-print-copy .modern-table td:nth-child(2) input,
+      .invoice-print-copy .modern-table td:nth-child(3) input {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 .8mm !important;
+        margin: 0 !important;
+        text-indent: 0 !important;
+        overflow: visible !important;
+        line-height: 1.25 !important;
+        letter-spacing: 0 !important;
+        text-overflow: clip !important;
+      }
+
+      /* Angka Diskon dan Bayar/DP memakai kolom nominal yang sama dengan Subtotal. */
+      .invoice-print-copy .total-card .print-total-value {
+        display: block !important;
+        grid-column: 2 !important;
+        justify-self: end !important;
+        width: 25mm !important;
+        min-width: 25mm !important;
+        max-width: 25mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+        font: inherit !important;
+        line-height: 1.15 !important;
+        font-variant-numeric: tabular-nums !important;
+      }
+
+      /* Jadikan area salinan sebagai acuan posisi tanda tangan di tepi bawah. */
+      .invoice-print-copy .card {
+        position: static !important;
+      }
+      .invoice-print-copy .footer-section {
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .invoice-print-copy .signature-container {
+        position: absolute !important;
+        left: 6.5mm !important;
+        right: 0mm !important;
+        bottom: 1.2mm !important;
+        width: auto !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        z-index: 5 !important;
+      }
+      .invoice-print-copy .signature-box {
+        width: 50mm !important;
+        flex: 0 0 50mm !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+        position: relative !important;
+      }
+      .invoice-print-copy .signature-box:last-child {
+        width: 46mm !important;
+        flex-basis: 46mm !important;
+      }
+      .invoice-print-copy .signature-line {
+        height: 2.8mm !important;
+        margin: 0 0 .5mm !important;
+        border-bottom: .25mm solid #222 !important;
+        position: relative !important;
+      }
+      .invoice-print-copy .signature-text {
+        font-size: 6pt !important;
+        line-height: 1.1 !important;
+        color: #333 !important;
+      }
+      .invoice-print-copy .warobh-stamp-overlay {
+        width: 12mm !important;
+        height: 12mm !important;
+        top: -10.5mm !important;
+        left: 50% !important;
+        opacity: .28 !important;
+        mix-blend-mode: multiply !important;
+        z-index: 0 !important;
+      }
+      .invoice-print-copy .warobh-stamp-overlay img,
+      .invoice-print-copy .warobh-stamp-overlay svg {
+        opacity: .9 !important;
+      }
+    }
+
     /* Thermal Print Style 58mm */
     body.is-thermal-print {
       background: #ffffff !important;
@@ -1200,7 +1514,6 @@
     }
 
     body.is-thermal-print .sidebar,
-    body.is-thermal-print .sidebar-actions,
     body.is-thermal-print .sidebar-backdrop,
     body.is-thermal-print .mobile-topbar,
     body.is-thermal-print .stats-grid,
@@ -1406,17 +1719,6 @@
             <span class="nav-badge" id="navBadgeMaster">0</span>
           </button>
         </nav>
-
-        <!-- AKSI INVOICE (Dipindahkan ke Sidebar) -->
-        <div class="sidebar-section-label" style="margin-top: 16px;">Aksi Invoice</div>
-        <div class="sidebar-actions button-group" data-html2canvas-ignore="true">
-          <button type="button" class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save" style="width: 16px; height: 16px;"></i> Simpan Invoice</button>
-          <button type="button" class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x" style="width: 16px; height: 16px;"></i> Batal Edit</button>
-          <button type="button" class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366; width: 16px; height: 16px;"></i> Kirim WA</button>
-          <button type="button" class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down" style="width: 16px; height: 16px;"></i> Unduh PDF</button>
-          <button type="button" class="btn" onclick="cetakForm()"><i data-lucide="printer" style="width: 16px; height: 16px;"></i> Cetak A4 / PDF</button>
-          <button type="button" class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt" style="width: 16px; height: 16px;"></i> Struk Thermal (58mm)</button>
-        </div>
       </div>
 
       <div class="sidebar-footer">
@@ -1599,6 +1901,15 @@
                   </div>
                   <div class="signature-text">Hormat Kami</div>
                 </div>
+              </div>
+
+              <div class="button-group" data-html2canvas-ignore="true">
+                <button class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save"></i> Simpan Invoice</button>
+                <button class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x"></i> Batal Edit</button>
+                <button class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366;"></i> Kirim WA</button>
+                <button class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down"></i> Unduh PDF</button>
+                <button class="btn" onclick="cetakForm()"><i data-lucide="printer"></i> Cetak A4 / PDF</button>
+                <button class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt"></i> Struk Thermal (58mm)</button>
               </div>
             </div>
           </div>
@@ -1819,6 +2130,7 @@
     };
 
     function normalizeStatusValue(statusRaw) {
+      // Status kosong/tidak dikenal tidak boleh otomatis dianggap LUNAS.
       const s = String(statusRaw ?? '').trim().toUpperCase();
       if (!s) return 'BELUM LUNAS';
       if (s.includes('BELUM')) return 'BELUM LUNAS';
@@ -2193,6 +2505,7 @@
       hitungSemuaTotal();
     }
 
+    // PENANGANAN STATUS & METODE PEMBAYARAN
     function parseCurrencyText(value) {
       return Number(String(value || '').replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
     }
@@ -2356,6 +2669,7 @@
       });
     }
 
+    // PENCARIAN & PEMILIHAN BARANG DARI MASTER (TIDAK MENGGANGGU SAAT MENGETIK HURUF)
     function renderAutocompleteList(query, type) {
       const menu = document.getElementById('masterAutocompleteMenu');
       if (!menu || !activeAutocompleteInput) return;
@@ -2463,6 +2777,7 @@
       }
     });
 
+    // UNDUH PDF LANGSUNG — HASIL SAMA PERSIS DENGAN HASIL PRINT A4 (TANPA STATUS PEMBAYARAN)
     async function unduhPDFLangsung() {
       hideAutocompleteMenu();
       const cardEl = document.getElementById('invoicePrintableCard');
@@ -2946,6 +3261,7 @@
           console.error('WAROBH backend deployment mismatch:', res);
           return;
         }
+        // Muat ulang dari server dan pastikan status yang tersimpan sama dengan pilihan.
         const loaded = await loadInvoiceData({ silent: true });
         const saved = localInvoices.find(i => String(i.no_invoice) === String(payload.no_invoice));
         if (!loaded || !saved || saved.status !== data.statusPembayaran) {
@@ -2967,6 +3283,7 @@
       }
     }
 
+    // TANDAI INVOICE SEBAGAI SUDAH DIBAYAR (LUNAS) DARI TABEL DAFTAR INVOICE
     async function tandaiSudahDibayar(noInvoice) {
       const idx = localInvoices.findIndex(i => String(i.no_invoice) === String(noInvoice));
       if (idx < 0) {
@@ -3116,6 +3433,7 @@
           let statusLabel = 'LUNAS';
           if (normStatus === 'DP') {
             statusClass = 'status-dp';
+            const sisa = Math.max(0, (parseFloat(item.total_bayar) || 0) - (parseFloat(item.bayar) || 0));
             statusLabel = `DP • SISA ${rupiahSafe(sisaPiutang)}`;
           } else if (normStatus === 'BELUM LUNAS') {
             statusClass = 'status-belum';
@@ -3236,11 +3554,13 @@
           throw new Error(result?.message || 'Server tidak mengonfirmasi penghapusan invoice.');
         }
 
+        // Ambil ulang data dari server agar tampilan selalu sama dengan Google Sheets.
         await loadInvoiceData();
         showToast(`Invoice ${noInvoice} berhasil dihapus`, 'success');
       } catch (err) {
         console.error("Gagal hapus invoice di server:", err);
         showToast(`Invoice gagal dihapus: ${err.message || 'Kesalahan koneksi'}`, 'error');
+        // Sinkronkan kembali tampilan jika penghapusan gagal.
         try { await loadInvoiceData(); } catch (reloadErr) { console.error(reloadErr); }
       }
     }
@@ -3263,6 +3583,7 @@
       }
     }
 
+    // WHATSAPP INTEGRATION
     function bukaModalWA() {
       const data = getFormData();
       let text = `*INVOICE PEMBAYARAN - WAROBH PERCETAKAN*\n`;
@@ -3330,7 +3651,92 @@
     }
 
     function cetakForm() {
-      runPrintWithPdfName(false);
+      hideAutocompleteMenu();
+      const sourceCard = document.getElementById('invoicePrintableCard');
+      const itemCount = document.querySelectorAll('#tbodyItems tr').length;
+      if (!sourceCard) return;
+      if (itemCount > 7) {
+        showToast(`Invoice berisi ${itemCount} baris. Untuk hasil 2 rangkap A4, maksimal 7 baris item. Kurangi item terlebih dahulu.`, 'error');
+        return;
+      }
+
+      let sheet = document.getElementById('invoicePrintSheet');
+      if (sheet) sheet.remove();
+      sheet = document.createElement('div');
+      sheet.id = 'invoicePrintSheet';
+
+      const syncFormValues = (source, clone) => {
+        const srcFields = source.querySelectorAll('input, select, textarea');
+        const cloneFields = clone.querySelectorAll('input, select, textarea');
+        srcFields.forEach((field, i) => {
+          const target = cloneFields[i];
+          if (!target) return;
+          if (field.type === 'checkbox' || field.type === 'radio') target.checked = field.checked;
+          else target.value = field.value;
+        });
+      };
+
+      // Cetak tetap 2 rangkap: rangkap pertama diberi stempel SALINAN ARSIP
+      // pada posisi stempel pelanggan sebelumnya, rangkap kedua dibiarkan polos.
+      [{ stamp: 'ARSIP' }, { stamp: null }].forEach(copyConfig => {
+        const copy = document.createElement('section');
+        copy.className = 'invoice-print-copy';
+        const labelNode = copyConfig.stamp ? document.createElement('div') : null;
+        if (labelNode) {
+          labelNode.className = 'invoice-print-label';
+          labelNode.textContent = `SALINAN ${copyConfig.stamp}`;
+        }
+        const clone = sourceCard.cloneNode(true);
+        clone.removeAttribute('id');
+        syncFormValues(sourceCard, clone);
+        clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        clone.querySelectorAll('button').forEach(btn => btn.remove());
+
+        // Ubah input nominal Diskon dan Bayar/DP menjadi teks statis pada salinan cetak.
+        // Ini menghindari perbedaan rendering input number antar-browser saat print.
+        clone.querySelectorAll('.total-card input[type="number"]').forEach(input => {
+          const valueNode = document.createElement('span');
+          valueNode.className = 'print-total-value';
+          const amount = Number(input.value);
+          valueNode.textContent = (Number.isFinite(amount) ? amount : 0).toLocaleString('id-ID');
+          input.replaceWith(valueNode);
+        });
+
+        copy.appendChild(clone);
+        // Hanya rangkap pertama yang memiliki stempel; rangkap kedua tetap polos.
+        if (labelNode) copy.appendChild(labelNode);
+        sheet.appendChild(copy);
+      });
+
+      document.body.appendChild(sheet);
+
+      // Saat media print aktif, hitung posisi stempel dari posisi notes-box yang sebenarnya.
+      // Dengan demikian stempel tetap utuh dan berada di tengah area catatan meski jumlah item berubah.
+      const positionCopyStamps = () => {
+        sheet.querySelectorAll('.invoice-print-copy').forEach(copy => {
+          const notesArea = copy.querySelector('.notes-box');
+          const stamp = copy.querySelector('.invoice-print-label');
+          if (!notesArea || !stamp) return;
+          const copyRect = copy.getBoundingClientRect();
+          const notesRect = notesArea.getBoundingClientRect();
+          if (!copyRect.width || !copyRect.height || !notesRect.width || !notesRect.height) return;
+          stamp.style.setProperty('left', `${notesRect.left - copyRect.left + notesRect.width / 2}px`, 'important');
+          stamp.style.setProperty('top', `${notesRect.top - copyRect.top + notesRect.height * 0.56}px`, 'important');
+        });
+      };
+      window.addEventListener('beforeprint', positionCopyStamps, { once: true });
+
+      const originalTitle = document.title;
+      document.title = buildPdfFilename() + '-2-Rangkap';
+      const cleanup = () => {
+        document.title = originalTitle;
+        const printSheet = document.getElementById('invoicePrintSheet');
+        if (printSheet) printSheet.remove();
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 1800);
     }
 
     function cetakThermal58mm() {
