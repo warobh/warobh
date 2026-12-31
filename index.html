@@ -1493,13 +1493,14 @@
         height: 12mm !important;
         top: -10.5mm !important;
         left: 50% !important;
-        opacity: .28 !important;
-        mix-blend-mode: multiply !important;
-        z-index: 0 !important;
+        /* Stempel/tanda tangan resmi harus tampil solid, tidak ikut transparansi watermark salinan. */
+        opacity: 1 !important;
+        mix-blend-mode: normal !important;
+        z-index: 8 !important;
       }
       .invoice-print-copy .warobh-stamp-overlay img,
       .invoice-print-copy .warobh-stamp-overlay svg {
-        opacity: .9 !important;
+        opacity: 1 !important;
       }
     }
 
