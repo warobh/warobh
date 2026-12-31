@@ -298,6 +298,30 @@
       color: #ffffff;
     }
 
+
+    .sidebar-actions {
+      margin: 18px 8px 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
+    .sidebar-action-group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sidebar-action-group .btn {
+      width: 100%;
+      min-height: 40px;
+      justify-content: flex-start;
+      padding: 9px 10px;
+      font-size: 12px;
+      white-space: normal;
+      text-align: left;
+    }
+
     .sidebar-footer {
       border-top: 1px solid var(--border-color);
       padding-top: 14px;
@@ -1502,6 +1526,80 @@
       .invoice-print-copy .warobh-stamp-overlay svg {
         opacity: 1 !important;
       }
+
+      /* Susunan area catatan dan total mengikuti referensi hasil cetak:
+         syarat di atas, keterangan pembayaran terpisah di bawah, total di kanan. */
+      .invoice-print-copy .total-box-container {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 62mm !important;
+        align-items: stretch !important;
+        gap: 2mm !important;
+        margin: 0 !important;
+      }
+      .invoice-print-copy .notes-box {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+        gap: 2mm !important;
+        min-height: 34mm !important;
+        height: 34mm !important;
+        box-sizing: border-box !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+      }
+      .invoice-print-copy .terms-content {
+        display: block !important;
+        flex: 0 0 auto !important;
+        box-sizing: border-box !important;
+        padding: 1.2mm 1.8mm !important;
+        margin: 0 !important;
+        font-size: 5.8pt !important;
+        line-height: 1.18 !important;
+        color: #222 !important;
+      }
+      .invoice-print-copy .terms-content strong {
+        display: block !important;
+        margin: 0 0 .5mm !important;
+        font-size: 6pt !important;
+        line-height: 1.1 !important;
+      }
+      .invoice-print-copy .terms-content ul {
+        margin: 0 !important;
+        padding-left: 3mm !important;
+        line-height: 1.18 !important;
+      }
+      .invoice-print-copy .payment-info-box {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 62% !important;
+        max-width: 62% !important;
+        min-height: 10mm !important;
+        margin: auto 0 0 1.8mm !important;
+        padding: 1.5mm 2mm !important;
+        border: .25mm dashed #cbd5e1 !important;
+        border-radius: 1.2mm !important;
+        background: #fff !important;
+        color: #111 !important;
+        font-size: 6.2pt !important;
+        line-height: 1.2 !important;
+      }
+      .invoice-print-copy .payment-info-box strong {
+        display: block !important;
+        margin: 0 0 .5mm !important;
+        font-size: 6.2pt !important;
+        line-height: 1.1 !important;
+      }
+      .invoice-print-copy .total-card {
+        align-self: stretch !important;
+        min-height: 34mm !important;
+        height: 34mm !important;
+        box-sizing: border-box !important;
+        padding: 2mm 2.2mm !important;
+      }
     }
 
     /* Thermal Print Style 58mm */
@@ -1720,6 +1818,18 @@
             <span class="nav-badge" id="navBadgeMaster">0</span>
           </button>
         </nav>
+
+        <div class="sidebar-actions" data-html2canvas-ignore="true">
+          <div class="sidebar-section-label">Aksi Invoice</div>
+          <div class="button-group sidebar-action-group">
+            <button class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save"></i> Simpan Invoice</button>
+            <button class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x"></i> Batal Edit</button>
+            <button class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366;"></i> Kirim WA</button>
+            <button class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down"></i> Unduh PDF</button>
+            <button class="btn" onclick="cetakForm()"><i data-lucide="printer"></i> Cetak A4 / PDF</button>
+            <button class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt"></i> Struk Thermal (58mm)</button>
+          </div>
+        </div>
       </div>
 
       <div class="sidebar-footer">
@@ -1834,7 +1944,7 @@
 
             <div class="total-box-container">
               <div class="notes-box">
-                <div>
+                <div class="terms-content">
                   <strong>Syarat & Ketentuan:</strong>
                   <ul>
                     <li>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.</li>
@@ -1904,14 +2014,6 @@
                 </div>
               </div>
 
-              <div class="button-group" data-html2canvas-ignore="true">
-                <button class="btn btn-green" id="btnSimpan" onclick="simpanData()"><i data-lucide="save"></i> Simpan Invoice</button>
-                <button class="btn btn-secondary" id="btnBatal" onclick="batalEdit()" style="display:none;"><i data-lucide="x"></i> Batal Edit</button>
-                <button class="btn btn-secondary" onclick="bukaModalWA()"><i data-lucide="message-circle" style="color: #25D366;"></i> Kirim WA</button>
-                <button class="btn btn-secondary" id="btnUnduhPDF" onclick="unduhPDFLangsung()"><i data-lucide="file-down"></i> Unduh PDF</button>
-                <button class="btn" onclick="cetakForm()"><i data-lucide="printer"></i> Cetak A4 / PDF</button>
-                <button class="btn btn-amber" onclick="cetakThermal58mm()"><i data-lucide="receipt"></i> Struk Thermal (58mm)</button>
-              </div>
             </div>
           </div>
         </section>
